@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبۆردی سکرتێر | سەنتەری ددانی ڕۆژ</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #050b0e;
+            --bg-card: rgba(11, 24, 31, 0.88);
+            --bg-input: rgba(13, 29, 37, 0.95);
+            --cyan: #2dd4bf;
+            --cyan-bright: #5eead4;
+            --border: rgba(45, 212, 191, 0.18);
+            --text-white: #f8fafc;
+            --text-muted: #94a3b8;
+            --pending: #f59e0b;
+            --confirmed: #38bdf8;
+            --completed: #10b981;
+            --cancelled: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Vazirmatn', sans-serif; }
+        body { background: var(--bg-dark); color: var(--text-white); min-height: 100vh; line-height: 1.6; }
+
+        /* پەڕەی چوونەژوورەوە */
+        #loginScreen {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+            background: radial-gradient(circle at 50% 30%, rgba(45, 212, 191, 0.15), transparent 50%), var(--bg-dark);
+        }
+        .login-card {
+            background: var(--bg-card); border: 1px solid rgba(45, 212, 191, 0.3); border-radius: 24px;
+            padding: 36px 30px; max-width: 420px; width: 100%; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); text-align: center;
+        }
+        .login-icon {
+            width: 62px; height: 62px; border-radius: 18px; background: rgba(45, 212, 191, 0.14);
+            border: 1px solid var(--cyan); color: var(--cyan); font-size: 1.7rem;
+            display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+        }
+        .login-card h2 { font-size: 1.45rem; margin-bottom: 6px; }
+        .login-card p { color: var(--text-muted); font-size: 0.86rem; margin-bottom: 24px; }
+
+        .input-group { margin-bottom: 14px; text-align: right; }
+        .input-group label { display: block; font-size: 0.82rem; color: var(--cyan); margin-bottom: 6px; font-weight: 600; }
+        .input-group input, .input-group select {
+            width: 100%; padding: 12px 15px; border-radius: 12px; background: var(--bg-input);
+            border: 1px solid rgba(255, 255, 255, 0.14); color: white; font-size: 0.92rem; outline: none;
+        }
+        .input-group input:focus, .input-group select:focus { border-color: var(--cyan); }
+        .input-group select option { background: #0a1820; color: white; }
+
+        .login-error {
+            display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5; padding: 10px 14px; border-radius: 10px; font-size: 0.84rem; margin-bottom: 14px;
+        }
+
+        .btn-cyan {
+            background: linear-gradient(135deg, var(--cyan-bright), var(--cyan)); color: #03151a; border: none;
+            padding: 11px 20px; border-radius: 12px; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;
+        }
+        .btn-cyan:hover { transform: translateY(-1px); box-shadow: 0 0 22px rgba(45, 212, 191, 0.4); }
+
+        .btn-outline {
+            background: rgba(45, 212, 191, 0.06); color: white; border: 1px solid rgba(45, 212, 191, 0.3);
+            padding: 9px 15px; border-radius: 12px; font-weight: 600; font-size: 0.84rem; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+        }
+        .btn-outline:hover { border-color: var(--cyan); background: rgba(45, 212, 191, 0.14); }
+
+        /* داشبۆرد */
+        #dashboardApp { display: none; padding-bottom: 50px; }
+
+        .topbar {
+            background: rgba(7, 17, 22, 0.92); backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07); padding: 14px 4%;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar-brand { display: flex; align-items: center; gap: 12px; }
+        .topbar-brand i {
+            width: 40px; height: 40px; border-radius: 12px; background: rgba(45, 212, 191, 0.14);
+            border: 1px solid var(--cyan); color: var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+        .topbar-brand h1 { font-size: 1.08rem; font-weight: 800; line-height: 1.2; }
+        .topbar-brand span { font-size: 0.76rem; color: var(--cyan); }
+        .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .main-wrap { width: 92%; max-width: 1320px; margin: 26px auto 0; }
+
+        /* ئامارەکان */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+            padding: 18px 20px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .stat-card span { display: block; font-size: 0.82rem; color: var(--text-muted); }
+        .stat-card strong { font-size: 1.8rem; font-weight: 800; }
+        .stat-card .st-icon {
+            width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+
+        /* فلتەرەکان */
+        .filter-bar {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px;
+            padding: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px;
+        }
+        .filter-bar input, .filter-bar select {
+            width: 100%; padding: 10px 14px; border-radius: 10px; background: var(--bg-input);
+            border: 1px solid rgba(255, 255, 255, 0.12); color: white; font-size: 0.86rem; outline: none;
+        }
+        .filter-bar select option { background: #0a1820; }
+
+        /* خشتەی نۆرەکان */
+        .table-card {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden;
+        }
+        .table-scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 820px; }
+        th, td { padding: 14px 16px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 0.88rem; }
+        th { background: rgba(45, 212, 191, 0.08); color: var(--cyan-bright); font-weight: 700; font-size: 0.82rem; }
+        tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+        .code-pill {
+            background: rgba(45, 212, 191, 0.12); color: var(--cyan-bright); padding: 3px 10px;
+            border-radius: 8px; font-weight: 800; font-size: 0.8rem; display: inline-block;
+        }
+
+        .status-select {
+            padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700;
+            border: 1px solid transparent; cursor: pointer; outline: none;
+        }
+        .status-select.pending { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+        .status-select.confirmed { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); }
+        .status-select.completed { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+        .status-select.cancelled { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+        .status-select option { background: #0a1820; color: white; }
+
+        .row-actions { display: flex; gap: 7px; }
+        .act-btn {
+            width: 34px; height: 34px; border-radius: 9px; border: none; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 0.92rem; text-decoration: none;
+        }
+        .act-wa { background: rgba(37, 211, 102, 0.16); color: #4ade80; }
+        .act-wa:hover { background: #25d366; color: white; }
+        .act-del { background: rgba(239, 68, 68, 0.14); color: #f87171; }
+        .act-del:hover { background: #ef4444; color: white; }
+
+        .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(2, 6, 10, 0.84); backdrop-filter: blur(8px);
+            display: none; align-items: center; justify-content: center; z-index: 2000; padding: 18px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #0a1820; border: 1px solid rgba(45, 212, 191, 0.3); border-radius: 22px;
+            padding: 26px; max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto;
+        }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .modal-head h3 { color: var(--cyan-bright); font-size: 1.15rem; }
+        .close-x { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; }
+
+        .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+        .slot-btn {
+            padding: 8px 4px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(5, 11, 14, 0.75); color: white; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+        }
+        .slot-btn.selected { background: var(--cyan); color: #03151a; border-color: var(--cyan); font-weight: 800; }
+        .slot-btn.blocked { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        .slot-btn:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+
+        .toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: #0d222c; border: 1px solid var(--cyan); color: white; padding: 10px 20px;
+            border-radius: 50px; font-size: 0.86rem; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 3000;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 900px) {
+            .stats-grid, .filter-bar { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 560px) {
+            .stats-grid, .filter-bar { grid-template-columns: 1fr; }
+            .slots-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        /* دیزاینی تایبەت بە چاپکردن (Print) */
+        .print-header { display: none; }
+        @media print {
+            body { background: white !important; color: black !important; }
+            .topbar, .stats-grid, .filter-bar, .row-actions, .no-print { display: none !important; }
+            .print-header { display: block; text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+            .table-card { border: 1px solid #000 !important; background: white !important; }
+            th, td { color: black !important; border: 1px solid #ccc !important; background: white !important; }
+            .status-select { border: none !important; color: black !important; background: transparent !important; appearance: none; }
+            .code-pill { color: black !important; background: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- ١. شاشەی چوونەژوورەوەی سکرتێر -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <div class="login-icon"><i class="fa-solid fa-user-shield"></i></div>
+            <h2>داشبۆردی سەنتەری ددانی ڕۆژ</h2>
+            <p>بۆ بەڕێوەبردنی نۆرەکان بە هەژماری سکرتێر بچۆ ژوورەوە</p>
+
+            <div id="loginError" class="login-error"></div>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <label>ئیمەیڵ</label>
+                    <input type="email" id="loginEmail" placeholder="example@rojdental.com" required>
+                </div>
+                <div class="input-group">
+                    <label>وشەی نهێنی</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn-cyan" style="width: 100%; padding: 13px; margin-top: 6px;" id="loginBtn">
+                    <i class="fa-solid fa-right-to-bracket"></i> چوونەژوورەوە
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ٢. داشبۆردی سەرەکی -->
+    <div id="dashboardApp">
+        <header class="topbar">
+            <div class="topbar-brand">
+                <i class="fa-solid fa-tooth"></i>
+                <div>
+                    <h1>داشبۆردی سەنتەری ددانی ڕۆژ</h1>
+                    <span id="adminUserEmail">سکرتێر</span>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="btn-cyan" onclick="openWalkinModal()">
+                    <i class="fa-solid fa-plus"></i> نۆرەی دەستی
+                </button>
+                <button class="btn-outline" onclick="openSlotsModal()">
+                    <i class="fa-solid fa-clock"></i> کۆنترۆڵی کاتەکان
+                </button>
+                <button class="btn-outline" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> چاپکردن
+                </button>
+                <a href="index.html" target="_blank" class="btn-outline">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> سایت
+                </a>
+                <button class="btn-outline" style="border-color: rgba(239,68,68,0.45); color: #fca5a5;" onclick="logoutAdmin()">
+                    <i class="fa-solid fa-power-off"></i> دەرچوون
+                </button>
+            </div>
+        </header>
+
+        <div class="main-wrap">
+            <!-- سەردێڕی تایبەت بە چاپکردن -->
+            <div class="print-header">
+                <h2>خشتەی نۆرەکانی سەنتەری ددانی ڕۆژ</h2>
+                <p id="printDateText"></p>
+            </div>
+
+            <!-- ئامارە خێراکان -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div><span>کۆی نۆرەکان</span><strong id="stTotal">0</strong></div>
+                    <div class="st-icon" style="background: rgba(45,212,191,0.14); color: var(--cyan);"><i class="fa-regular fa-calendar-check"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><span>چاوەڕوانکراو</span><strong id="stPending" style="color: var(--pending);">0</strong></div>
+                    <div class="st-icon" style="background: rgba(245,158,11,0.14); color: var(--pending);"><i class="fa-regular fa-hourglass-half"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><span>پەسەندکراو</span><strong id="stConfirmed" style="color: var(--confirmed);">0</strong></div>
+                    <div class="st-icon" style="background: rgba(56,189,248,0.14); color: var(--confirmed);"><i class="fa-solid fa-check-double"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><span>تەواوبوو</span><strong id="stCompleted" style="color: var(--completed);">0</strong></div>
+                    <div class="st-icon" style="background: rgba(16,185,129,0.14); color: var(--completed);"><i class="fa-solid fa-circle-check"></i></div>
+                </div>
+            </div>
+
+            <!-- فلتەرەکان -->
+            <div class="filter-bar">
+                <input type="date" id="filterDate">
+                <select id="filterDoctor">
+                    <option value="all">هەموو پزیشکان</option>
+                    <option value="doc_1">د. کاروان ئەحمەد</option>
+                    <option value="doc_2">د. سازان کەریم</option>
+                    <option value="doc_3">د. ڕێبین عومەر</option>
+                </select>
+                <select id="filterStatus">
+                    <option value="all">هەموو دۆخەکان</option>
+                    <option value="pending">چاوەڕوانکراو</option>
+                    <option value="confirmed">پەسەندکراو</option>
+                    <option value="completed">تەواوبوو</option>
+                    <option value="cancelled">هەڵوەشاوە</option>
+                </select>
+                <input type="text" id="filterSearch" placeholder="گەڕان بە ناو، مۆبایل، یان کۆد...">
+            </div>
+
+            <!-- خشتەی نۆرەکان -->
+            <div class="table-card">
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>کۆد</th>
+                                <th>کاتژمێر</th>
+                                <th>ناوی نەخۆش</th>
+                                <th>مۆبایل</th>
+                                <th>پزیشک</th>
+                                <th>خزمەتگوزاری</th>
+                                <th>دۆخ</th>
+                                <th class="no-print">کردارەکان</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appointmentsTbody"></tbody>
+                    </table>
+                </div>
+                <div id="emptyState" class="empty-state" style="display:none;">
+                    <i class="fa-regular fa-calendar-xmark" style="font-size: 2rem; color: var(--cyan); margin-bottom: 8px; display: block;"></i>
+                    هیچ نۆرەیەک بۆ ئەم بەروارە و فلتەرە تۆمار نەکراوە.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- پەنجەرەی زیادکردنی نۆرەی دەستی (تەلەفۆن / سەردان) -->
+    <div class="modal-overlay" id="walkinModal" onclick="closeModal('walkinModal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-plus-circle"></i> زیادکردنی نۆرەی دەستی</h3>
+                <button class="close-x" onclick="closeModal('walkinModal')">×</button>
+            </div>
+            <form id="walkinForm">
+                <div class="input-group">
+                    <label>ناوی نەخۆش *</label>
+                    <input type="text" id="wName" required placeholder="ناوی سیانی نەخۆش">
+                </div>
+                <div class="input-group">
+                    <label>ژمارەی مۆبایل *</label>
+                    <input type="tel" id="wPhone" required placeholder="0750 000 0000">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div class="input-group">
+                        <label>پزیشک *</label>
+                        <select id="wDoctor" required>
+                            <option value="doc_1">د. کاروان ئەحمەد</option>
+                            <option value="doc_2">د. سازان کەریم</option>
+                            <option value="doc_3">د. ڕێبین عومەر</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>خزمەتگوزاری *</label>
+                        <select id="wService" required>
+                            <option value="پاککردنەوەی ددان">پاککردنەوەی ددان</option>
+                            <option value="چاندنی ددان">چاندنی ددان</option>
+                            <option value="سپییکردنەوەی ددان">سپییکردنەوەی ددان</option>
+                            <option value="ڕاستکردنەوە (تەقویم)">ڕاستکردنەوە (تەقویم)</option>
+                            <option value="ڤینیر و ڕووپۆش">ڤینیر و ڕووپۆش</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>بەروار *</label>
+                    <input type="date" id="wDate" required>
+                </div>
+                <div class="input-group">
+                    <label>کاتژمێری بەتاڵ هەڵبژێرە *</label>
+                    <div class="slots-grid" id="wSlotsGrid"></div>
+                    <input type="hidden" id="wSelectedSlot">
+                </div>
+                <button type="submit" class="btn-cyan" style="width:100%; padding:13px; margin-top:8px;" id="wSubmitBtn">
+                    تۆمارکردن و قفڵکردنی کات
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- پەنجەرەی کۆنترۆڵی کاتژمێرەکان (داخستن / کردنەوەی دەستی بۆ پزیشک) -->
+    <div class="modal-overlay" id="slotsModal" onclick="closeModal('slotsModal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h3><i class="fa-solid fa-lock"></i> کۆنترۆڵی کاتژمێرەکانی پزیشک</h3>
+                <button class="close-x" onclick="closeModal('slotsModal')">×</button>
+            </div>
+            <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
+                کلیک لە هەر کاتژمێرێک بکە بۆ قفڵکردن (ڕەنگی سوور) یان کردنەوەی لەسەر سایتەکە.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="input-group">
+                    <label>پزیشک</label>
+                    <select id="mDoctor">
+                        <option value="doc_1">د. کاروان ئەحمەد</option>
+                        <option value="doc_2">د. سازان کەریم</option>
+                        <option value="doc_3">د. ڕێبین عومەر</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>بەروار</label>
+                    <input type="date" id="mDate">
+                </div>
+            </div>
+            <div class="slots-grid" id="mSlotsGrid"></div>
+        </div>
+    </div>
+
+    <!-- کتێبخانەکانی Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyA73Xxh-6ZeOqA3mxsnxT_uAntLnVHfUFg",
+            authDomain: "roj-dental-clinic.firebaseapp.com",
+            databaseURL: "https://roj-dental-clinic-default-rtdb.firebaseio.com",
+            projectId: "roj-dental-clinic",
+            storageBucket: "roj-dental-clinic.firebasestorage.app",
+            messagingSenderId: "988439734063",
+            appId: "1:988439734063:web:be0169f7baa4639784e3da",
+            measurementId: "G-G9BZQ28RKL"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const doctorsMap = {
+            doc_1: "د. کاروان ئەحمەد",
+            doc_2: "د. سازان کەریم",
+            doc_3: "د. ڕێبین عومەر"
+        };
+        const timeSlots = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "19:30", "20:00"];
+
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function formatTimeKU(t24) {
+            let [h, m] = t24.split(":").map(Number);
+            const p = h < 12 ? "ب.ن" : "د.ن";
+            h = h % 12 || 12;
+            return `${h}:${String(m).padStart(2, "0")} ${p}`;
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById("toast");
+            el.textContent = msg;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 2800);
+        }
+
+        // =========================================================
+        // ١. چوونەژوورەوە و پاراستن بە Firebase Auth
+        // =========================================================
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                document.getElementById("loginScreen").style.display = "none";
+                document.getElementById("dashboardApp").style.display = "block";
+                document.getElementById("adminUserEmail").textContent = user.email;
+                listenToAppointments(document.getElementById("filterDate").value);
+            } else {
+                document.getElementById("loginScreen").style.display = "flex";
+                document.getElementById("dashboardApp").style.display = "none";
+                if (activeRef) { activeRef.off(); activeRef = null; }
+            }
+        });
+
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById("loginError");
+            const btn = document.getElementById("loginBtn");
+            errBox.style.display = "none";
+            btn.disabled = true;
+
+            try {
+                await auth.signInWithEmailAndPassword(
+                    document.getElementById("loginEmail").value.trim(),
+                    document.getElementById("loginPassword").value
+                );
+            } catch (err) {
+                errBox.textContent = "ئیمەیڵ یان وشەی نهێنی هەڵەیە، تکایە دووبارە هەوڵبدەرەوە.";
+                errBox.style.display = "block";
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        function logoutAdmin() { auth.signOut(); }
+
+        // =========================================================
+        // ٢. خوێندنەوەی ڕاستەوخۆی نۆرەکان و فلتەرکردن
+        // =========================================================
+        const filterDate = document.getElementById("filterDate");
+        const filterDoctor = document.getElementById("filterDoctor");
+        const filterStatus = document.getElementById("filterStatus");
+        const filterSearch = document.getElementById("filterSearch");
+        filterDate.value = getTodayStr();
+
+        let activeRef = null;
+        let currentDayApps = [];
+
+        function listenToAppointments(dateStr) {
+            if (activeRef) activeRef.off();
+            document.getElementById("printDateText").textContent = `بەروار: ${dateStr}`;
+            activeRef = db.ref(`appointments/${dateStr}`);
+            activeRef.on("value", snap => {
+                const val = snap.val() || {};
+                currentDayApps = Object.values(val).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+                renderTable();
+            });
+        }
+
+        function renderTable() {
+            const docVal = filterDoctor.value;
+            const stVal = filterStatus.value;
+            const q = filterSearch.value.trim().toLowerCase();
+
+            // نوێکردنەوەی ئامارەکانی ئەو ڕۆژە
+            const activeForStats = docVal === "all" ? currentDayApps : currentDayApps.filter(a => a.doctorId === docVal);
+            document.getElementById("stTotal").textContent = activeForStats.filter(a => a.status !== "cancelled").length;
+            document.getElementById("stPending").textContent = activeForStats.filter(a => a.status === "pending").length;
+            document.getElementById("stConfirmed").textContent = activeForStats.filter(a => a.status === "confirmed").length;
+            document.getElementById("stCompleted").textContent = activeForStats.filter(a => a.status === "completed").length;
+
+            const filtered = currentDayApps.filter(app => {
+                if (docVal !== "all" && app.doctorId !== docVal) return false;
+                if (stVal !== "all" && app.status !== stVal) return false;
+                if (q) {
+                    const hay = `${app.patientName} ${app.phone} ${app.bookingCode} ${app.service}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById("appointmentsTbody");
+            const empty = document.getElementById("emptyState");
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = "";
+                empty.style.display = "block";
+                return;
+            }
+            empty.style.display = "none";
+
+            tbody.innerHTML = filtered.map(app => {
+                const intlPhone = app.phone.startsWith("0") ? "964" + app.phone.slice(1) : app.phone;
+                const reminderText = `سڵاو ${app.patientName}، بیرخستنەوەی نۆرەکەت لە سەنتەری ددانی ڕۆژ:\nکۆد: ${app.bookingCode}\nپزیشک: ${app.doctorName}\nبەروار: ${app.date}\nکاتژمێر: ${formatTimeKU(app.time)}\nبەخێربێیت!`;
+                const waUrl = `https://wa.me/${intlPhone}?text=${encodeURIComponent(reminderText)}`;
+
+                return `
+                    <tr>
+                        <td><span class="code-pill">${app.bookingCode || "-"}</span></td>
+                        <td><strong>${formatTimeKU(app.time)}</strong></td>
+                        <td><strong>${app.patientName}</strong></td>
+                        <td dir="ltr" style="text-align:right;">${app.phone}</td>
+                        <td>${app.doctorName}</td>
+                        <td>${app.service}</td>
+                        <td>
+                            <select class="status-select ${app.status}" onchange="changeStatus('${app.date}','${app.id}','${app.doctorId}','${app.time}','${app.status}', this.value)">
+                                <option value="pending" ${app.status === 'pending' ? 'selected' : ''}>چاوەڕوانکراو</option>
+                                <option value="confirmed" ${app.status === 'confirmed' ? 'selected' : ''}>پەسەندکراو</option>
+                                <option value="completed" ${app.status === 'completed' ? 'selected' : ''}>تەواوبوو</option>
+                                <option value="cancelled" ${app.status === 'cancelled' ? 'selected' : ''}>هەڵوەشاوە</option>
+                            </select>
+                        </td>
+                        <td class="no-print">
+                            <div class="row-actions">
+                                <a href="${waUrl}" target="_blank" class="act-btn act-wa" title="ناردنی بیرخستنەوەی واتساپ">
+                                    <i class="fa-brands fa-whatsapp"></i>
+                                </a>
+                                <button class="act-btn act-del" title="سڕینەوەی نۆرە" onclick="deleteAppointment('${app.date}','${app.id}','${app.doctorId}','${app.time}')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        filterDate.addEventListener("change", () => listenToAppointments(filterDate.value));
+        filterDoctor.addEventListener("change", renderTable);
+        filterStatus.addEventListener("change", renderTable);
+        filterSearch.addEventListener("input", renderTable);
+
+        // گۆڕینی دۆخی نۆرە (+ کردنەوە یان قفڵکردنەوەی کاتژمێرەکە)
+        async function changeStatus(date, id, doctorId, time, oldStatus, newStatus) {
+            await db.ref(`appointments/${date}/${id}/status`).set(newStatus);
+            if (newStatus === "cancelled") {
+                await db.ref(`bookedSlots/${date}/${doctorId}/${time}`).remove();
+                showToast("نۆرەکە هەڵوەشایەوە و کاتژمێرەکە کرایەوە.");
+            } else if (oldStatus === "cancelled") {
+                await db.ref(`bookedSlots/${date}/${doctorId}/${time}`).set(true);
+                showToast("دۆخی نۆرە نوێکرایەوە و کاتژمێرەکە قفڵ کرایەوە.");
+            } else {
+                showToast("دۆخی نۆرە نوێکرایەوە.");
+            }
+        }
+
+        async function deleteAppointment(date, id, doctorId, time) {
+            if (!confirm("دڵنیایت لە سڕینەوەی ئەم نۆرەیە بە یەکجاری؟")) return;
+            await db.ref(`appointments/${date}/${id}`).remove();
+            await db.ref(`bookedSlots/${date}/${doctorId}/${time}`).remove();
+            showToast("نۆرەکە سڕایەوە و کاتژمێرەکە کرایەوە.");
+        }
+
+        // =========================================================
+        // ٣. نۆرەی دەستی (Walk-in / تەلەفۆن)
+        // =========================================================
+        const wDate = document.getElementById("wDate");
+        const wDoctor = document.getElementById("wDoctor");
+        wDate.value = getTodayStr();
+
+        function openWalkinModal() {
+            wDate.value = filterDate.value;
+            document.getElementById("walkinModal").classList.add("active");
+            loadWalkinSlots();
+        }
+
+        async function loadWalkinSlots() {
+            const grid = document.getElementById("wSlotsGrid");
+            const hidden = document.getElementById("wSelectedSlot");
+            hidden.value = "";
+            grid.innerHTML = "";
+
+            const snap = await db.ref(`bookedSlots/${wDate.value}/${wDoctor.value}`).once("value");
+            const booked = snap.val() || {};
+
+            timeSlots.forEach(slot => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "slot-btn";
+                btn.textContent = formatTimeKU(slot);
+                if (booked[slot] === true) {
+                    btn.disabled = true;
+                } else {
+                    btn.onclick = () => {
+                        grid.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("selected"));
+                        btn.classList.add("selected");
+                        hidden.value = slot;
+                    };
+                }
+                grid.appendChild(btn);
+            });
+        }
+
+        wDate.addEventListener("change", loadWalkinSlots);
+        wDoctor.addEventListener("change", loadWalkinSlots);
+
+        document.getElementById("walkinForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const slot = document.getElementById("wSelectedSlot").value;
+            if (!slot) { showToast("تکایە کاتژمێرێکی بەتاڵ هەڵبژێرە!"); return; }
+
+            const date = wDate.value;
+            const docId = wDoctor.value;
+            const code = "#CL-" + Math.floor(1000 + Math.random() * 9000);
+
+            const tx = await db.ref(`bookedSlots/${date}/${docId}/${slot}`).transaction(c => c === true ? undefined : true);
+            if (!tx.committed) { showToast("ئەم کاتژمێرە گیراوە!"); loadWalkinSlots(); return; }
+
+            const newRef = db.ref(`appointments/${date}`).push();
+            await newRef.set({
+                id: newRef.key,
+                bookingCode: code,
+                doctorId: docId,
+                doctorName: doctorsMap[docId],
+                service: document.getElementById("wService").value,
+                date: date,
+                time: slot,
+                patientName: document.getElementById("wName").value.trim(),
+                phone: document.getElementById("wPhone").value.replace(/\s+/g, "").trim(),
+                status: "confirmed",
+                source: "walkin",
+                createdAt: Date.now()
+            });
+
+            e.target.reset();
+            wDate.value = date;
+            closeModal("walkinModal");
+            showToast("نۆرە دەستییەکە تۆمارکرا!");
+        });
+
+        // =========================================================
+        // ٤. کۆنترۆڵی قفڵکردن و کردنەوەی کاتژمێرەکان
+        // =========================================================
+        const mDate = document.getElementById("mDate");
+        const mDoctor = document.getElementById("mDoctor");
+        mDate.value = getTodayStr();
+
+        function openSlotsModal() {
+            mDate.value = filterDate.value;
+            document.getElementById("slotsModal").classList.add("active");
+            loadManageSlots();
+        }
+
+        async function loadManageSlots() {
+            const grid = document.getElementById("mSlotsGrid");
+            grid.innerHTML = "";
+            const snap = await db.ref(`bookedSlots/${mDate.value}/${mDoctor.value}`).once("value");
+            const booked = snap.val() || {};
+
+            timeSlots.forEach(slot => {
+                const isBlocked = booked[slot] === true;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `slot-btn ${isBlocked ? 'blocked' : ''}`;
+                btn.innerHTML = `${formatTimeKU(slot)} ${isBlocked ? '<i class="fa-solid fa-lock"></i>' : ''}`;
+                btn.onclick = async () => {
+                    const ref = db.ref(`bookedSlots/${mDate.value}/${mDoctor.value}/${slot}`);
+                    if (isBlocked) {
+                        await ref.remove();
+                        showToast(`کاتژمێر ${formatTimeKU(slot)} کرایەوە.`);
+                    } else {
+                        await ref.set(true);
+                        showToast(`کاتژمێر ${formatTimeKU(slot)} قفڵ کرا.`);
+                    }
+                    loadManageSlots();
+                };
+                grid.appendChild(btn);
+            });
+        }
+
+        mDate.addEventListener("change", loadManageSlots);
+        mDoctor.addEventListener("change", loadManageSlots);
+
+        function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+    </script>
+</body>
+</html>
